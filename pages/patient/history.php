@@ -1,0 +1,8 @@
+<?php
+require_once __DIR__ . '/../../includes/db.php';require_once __DIR__ . '/../../includes/auth.php';require_role('patient');$user=current_user();
+$q=$pdo->prepare("SELECT v.id AS visit_id,v.diagnosis,v.prescription,v.notes,v.created_at,a.appointment_date,u.full_name AS doctor_name FROM visits v JOIN appointments a ON a.id=v.appointment_id JOIN patients p ON p.id=a.patient_id JOIN doctors d ON d.id=a.doctor_id JOIN users u ON u.id=d.user_id WHERE p.user_id=? ORDER BY v.created_at DESC");$q->execute([$user['id']]);$visits=$q->fetchAll();$lab=$pdo->prepare('SELECT test_name,result,file_path,created_at FROM lab_results WHERE visit_id=? ORDER BY created_at DESC');$pageTitle='My history';require __DIR__.'/../../includes/header.php';
+?>
+<div class="page-head"><h1>My medical history</h1></div><div class="card">
+<?php if(!$visits): ?><p>No medical history is available yet.</p><?php endif; ?>
+<?php foreach($visits as $v): ?><article class="card"><h2><?= e($v['appointment_date']) ?> — <?= e($v['doctor_name']) ?></h2><p><b>Diagnosis:</b> <?= e($v['diagnosis']) ?></p><p><b>Prescription:</b><br><?= nl2br(e($v['prescription']??'')) ?></p><p><b>Notes:</b><br><?= nl2br(e($v['notes']??'')) ?></p><h3>Lab results</h3><?php $lab->execute([$v['visit_id']]);$results=$lab->fetchAll();if(!$results): ?><p>No lab results.</p><?php else: ?><ul><?php foreach($results as $r): ?><li><b><?= e($r['test_name']) ?>:</b> <?= e($r['result']??'') ?> <?php if($r['file_path']): ?> — <a target="_blank" rel="noopener" href="<?= BASE_URL ?>/uploads/<?= rawurlencode($r['file_path']) ?>">Open file</a><?php endif; ?></li><?php endforeach; ?></ul><?php endif; ?></article><?php endforeach; ?></div>
+<?php require __DIR__.'/../../includes/footer.php'; ?>

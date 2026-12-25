@@ -1,0 +1,5 @@
+<?php
+require_once __DIR__ . '/../../includes/db.php';require_once __DIR__ . '/../../includes/auth.php';require_role('patient');if($_SERVER['REQUEST_METHOD']!=='POST')redirect('/pages/patient/my-appointments.php');check_csrf();$user=current_user();$id=(int)($_POST['id']??0);$reason=trim($_POST['cancel_reason']??'');
+if($reason===''){flash('error','Please enter a cancellation reason.');redirect('/pages/patient/my-appointments.php');}
+$q=$pdo->prepare("SELECT a.id FROM appointments a JOIN patients p ON p.id=a.patient_id WHERE a.id=? AND p.user_id=? AND a.status='booked' AND TIMESTAMP(a.appointment_date,a.appointment_time)>NOW()");$q->execute([$id,$user['id']]);if(!$q->fetchColumn()){flash('error','This appointment cannot be cancelled.');redirect('/pages/patient/my-appointments.php');}
+$q=$pdo->prepare("UPDATE appointments a JOIN patients p ON p.id=a.patient_id SET a.status='cancelled',a.cancel_reason=?,a.slot_active=NULL WHERE a.id=? AND p.user_id=? AND a.status='booked'");$q->execute([$reason,$id,$user['id']]);flash('success','Appointment cancelled. The time is available again.');redirect('/pages/patient/my-appointments.php');
